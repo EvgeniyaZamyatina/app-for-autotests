@@ -1,0 +1,20 @@
+package com.application.app_for_autotests.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDate;
+import java.util.Optional;
+
+public interface UserRepository extends JpaRepository<User, Long> {
+
+    @Query(value = "select * from users where email = :email", nativeQuery = true)
+    Optional<User> findByEmail(String email);
+
+//    @Query(value = "select u from User u where u.email = :email")
+//    Optional<User> findByEmail(@Param(value = "email") String email);
+
+//    User findByEmailAndAgeAfterAndBirthday(String email, Integer age, LocalDate birthday);
+
+}
