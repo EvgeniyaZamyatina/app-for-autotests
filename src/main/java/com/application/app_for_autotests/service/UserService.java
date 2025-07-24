@@ -14,6 +14,7 @@ import java.util.Optional;
 public class UserService {
 
     private final UserRepository userRepository;
+
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
@@ -22,14 +23,18 @@ public class UserService {
         return userRepository.findAll();
     }
 
-    public ApiResponse  create(User user) {
+    public Optional<User> findUserById(Long id) {
+        return userRepository.findById(id);
+    }
+
+    public ApiResponse create(User user) {
         Optional<User> optionalUser = userRepository.findByEmail(user.getEmail());
         if (optionalUser.isPresent()) {
-            return new ApiResponse (false, "User с таким email уже существует");
+            return new ApiResponse(false, "User с таким email уже существует");
         }
         user.setAge(Period.between(user.getBirthday(), LocalDate.now()).getYears());
         userRepository.save(user);
-        return new ApiResponse(true, "User создан");
+        return new ApiResponse(true, "User "+ user.getName() + " создан");
     }
 
     public ApiResponse delete(Long id) {
@@ -38,7 +43,45 @@ public class UserService {
             return new ApiResponse(false, "User с таким id: " + id + " не существует");
         }
         userRepository.deleteById(id);
-        return new ApiResponse(true, "User с id " + id + " успешно удален");
+        return new ApiResponse(true, "User с id: " + id + " успешно удален");
 
     }
+
+    public ApiResponse updateUser(Long id, String email, String name, LocalDate birthday) {
+        Optional<User> optionalUser = userRepository.findById(id);
+        if (optionalUser.isEmpty()) {
+            return new ApiResponse(false, "User с таким id: " + id + " не существует");
+        }
+
+        User user = optionalUser.get();
+        boolean updated = false;
+
+        if (email != null && !email.isEmpty() && !email.equals(user.getEmail())) {
+            Optional<User> foundByEmail = userRepository.findByEmail(email);
+            if (foundByEmail.isPresent()) {
+                return new ApiResponse(false, "User с таким email уже существует");
+            }
+            user.setEmail(email);
+            updated = true;
+        }
+
+        if (name != null && !name.isEmpty() && !name.equals(user.getName())) {
+            user.setName(name);
+            updated = true;
+        }
+
+        if (birthday != null && !birthday.equals(user.getBirthday())) {
+            user.setBirthday(birthday);
+            user.setAge(Period.between(birthday, LocalDate.now()).getYears());
+            updated = true;
+        }
+
+        if (updated) {
+            userRepository.save(user);
+            return new ApiResponse(true, "Данные пользователя обновлены");
+        }
+
+        return new ApiResponse(false, "Нет изменений для обновления");
+    }
+
 }
